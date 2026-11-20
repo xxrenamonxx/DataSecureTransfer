@@ -1,0 +1,47 @@
+﻿# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Llaves privadas y material criptográfico sensible
+**/private_key.pem
+**/*.key
+
+# Registros y auditoría
+logs/
+*.log
+
+# Archivos temporales de Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Archivos temporales y del sistema
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# Entregables generados
+dist/
+build/
+*.spec
+
+# Material criptografico y confianza local
+keys/
+
+# Transferencias, evidencias y archivos locales
+evidencias/
+transferencia/
+recibidos/
+pruebas/
+logs/
+
+# Entorno y archivos temporales
+.venv/
+.pytest_cache/
+__pycache__/
+
+# Archivos auxiliares locales
+probar_selector.py
+doc para pruebas.txt
