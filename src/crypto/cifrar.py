@@ -9,8 +9,8 @@ from PySide6.QtWidgets import QApplication, QFileDialog
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import padding
-
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
+from src.crypto import huellas
 
 # Directorios del proyecto
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -46,14 +46,36 @@ def seleccionar_archivo() -> Path | None:
 
 
 def cargar_llave_publica_usuario_b():
-    """Carga la llave pública RSA del receptor."""
+    """Carga y verifica la llave pública confiable del receptor."""
 
-    ruta = KEYS_DIR / "usuario_B" / "public_key.pem"
+    ruta = KEYS_DIR / "externas" / "usuario_B_public_key.pem"
 
     if not ruta.is_file():
-        raise FileNotFoundError("No se encontró la llave pública de Usuario B.")
+        raise FileNotFoundError(
+            "No se encontró la llave pública importada de Usuario B."
+        )
 
-    return serialization.load_pem_public_key(ruta.read_bytes())
+    datos = ruta.read_bytes()
+
+    llave = serialization.load_pem_public_key(datos)
+
+    if not isinstance(llave, rsa.RSAPublicKey):
+        raise TypeError("La llave pública no es RSA.")
+
+    if llave.key_size != 3072:
+        raise ValueError(
+            "Se esperaba una llave RSA de 3072 bits."
+        )
+
+    huella = huellas.calcular_huella(datos)
+
+    if not huellas.verificar_huella("usuario_B", huella):
+        raise ValueError(
+            "La llave pública de Usuario B no coincide "
+            "con la huella confiable registrada."
+        )
+
+    return llave
 
 
 def cifrar_documento(archivo: Path) -> None:

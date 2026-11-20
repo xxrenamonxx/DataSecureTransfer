@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QStackedWidget, QMessageBox, QFileDialog,
-    QInputDialog, QLineEdit,QTableWidget, QTableWidgetItem, QHeaderView
+    QInputDialog, QLineEdit,QTableWidget, QTableWidgetItem, QHeaderView, QScrollArea
 )
 from PySide6.QtCore import Qt
 
@@ -57,6 +57,10 @@ class DataSecureTransfer(QMainWindow):
             ("Recibir documento", self.crear_recepcion),
             ("Gestión de llaves", self.crear_llaves),
             ("Auditoría", self.crear_auditoria),
+            ("Acerca de", self.crear_acerca_de),
+            ("Guía de uso", self.crear_guia_uso),
+            ("Ayuda", self.crear_ayuda),
+            ("Documentación", self.crear_documentacion),
         ]
 
         for nombre, funcion in opciones:
@@ -112,6 +116,275 @@ class DataSecureTransfer(QMainWindow):
             "mediante cifrado AES-256-GCM, protección RSA-3072 "
             "y firmas digitales RSA-PSS."
         )
+    
+
+    def crear_acerca_de(self):
+
+        pagina = QWidget()
+        layout = QVBoxLayout(pagina)
+
+        titulo = QLabel("Acerca de DataSecure Transfer")
+        titulo.setStyleSheet(
+            "font-size: 26px; font-weight: bold;"
+        )
+        layout.addWidget(titulo)
+
+        descripcion = QLabel(
+            "<b>Proyecto:</b><br>"
+            "Diseño de un Sistema Seguro de Transferencia y "
+            "Almacenamiento de Información.<br><br>"
+
+            "<b>Descripción:</b><br>"
+            "DataSecure Transfer es una aplicación de escritorio "
+            "desarrollada en Python que permite proteger documentos "
+            "mediante cifrado, firmas digitales y mecanismos de "
+            "verificación de integridad y autenticidad. Facilita "
+            "el envío y recepción segura de archivos entre usuarios.<br><br>"
+
+            "<b>Materia:</b> Cifrado de Datos<br>"
+            "<b>Profesor:</b> Eduardo Daniel Muñoz Hernández<br>"
+            "<b>Periodo:</b> 11 al 29 de noviembre de 2026<br><br>"
+
+            "<b>Autores:</b><br>"
+            "1. César Hernández Rosas<br>"
+            "2. Jair Emmanuel Lua Jiménez<br>"
+            "3. Carlos Isaac Avelar Enríquez<br><br>"
+
+            "<b>Tecnologías y algoritmos:</b><br>"
+            "Python · PySide6 · Cryptography<br>"
+            "AES-256-GCM · RSA-3072 · RSA-OAEP · "
+            "RSA-PSS · SHA-256"
+        )
+
+        descripcion.setWordWrap(True)
+        descripcion.setTextFormat(Qt.TextFormat.RichText)
+        descripcion.setStyleSheet(
+            "font-size: 14px; padding: 10px;"
+        )
+
+        layout.addWidget(descripcion)
+        layout.addStretch()
+
+        return pagina
+
+
+    def crear_guia_uso(self):
+
+        pagina = QWidget()
+        layout = QVBoxLayout(pagina)
+
+        titulo = QLabel("Guía de uso")
+        titulo.setStyleSheet(
+            "font-size: 26px; font-weight: bold;"
+        )
+        layout.addWidget(titulo)
+
+        contenido = QLabel(
+            "<b>1. Preparación de llaves criptográficas</b><br>"
+            "Ingrese a Gestión de llaves y genere los pares de "
+            "llaves de Usuario A y Usuario B. Establezca una "
+            "contraseña segura para proteger cada llave privada.<br><br>"
+
+            "<b>2. Intercambio y verificación de llaves públicas</b><br>"
+            "Exporte las llaves públicas de los usuarios e impórtelas "
+            "en el equipo correspondiente. Compare sus huellas "
+            "digitales SHA-256 mediante un canal independiente "
+            "y registre las huellas confiables.<br><br>"
+
+            "<b>3. Envío de documentos</b><br>"
+            "Seleccione la opción Enviar documento, elija el archivo "
+            "que desea proteger e inicie el proceso. Introduzca la "
+            "contraseña de Usuario A cuando se solicite. El sistema "
+            "cifrará el documento y generará su firma digital.<br><br>"
+
+            "<b>4. Transferencia del paquete</b><br>"
+            "Comparta el paquete generado con el destinatario por "
+            "un medio de transferencia de archivos. No comparta "
+            "las llaves privadas ni sus contraseñas.<br><br>"
+
+            "<b>5. Recepción de documentos</b><br>"
+            "En el equipo destinatario, coloque el paquete de "
+            "transferencia en la ubicación correspondiente. Ingrese "
+            "a Recibir documento y ejecute la verificación. Si la "
+            "firma y la integridad son correctas, introduzca la "
+            "contraseña de Usuario B para recuperar el documento.<br><br>"
+
+            "<b>6. Consulta de auditoría</b><br>"
+            "Ingrese a Auditoría para consultar el historial de "
+            "operaciones, sus fechas, usuarios y resultados.<br><br>"
+
+            "<b>Recomendaciones de seguridad</b><br>"
+            "• Utilice contraseñas seguras y diferentes.<br>"
+            "• Mantenga protegidas las llaves privadas.<br>"
+            "• Verifique las huellas públicas por un canal confiable.<br>"
+            "• No utilice paquetes cuya firma o integridad hayan fallado.<br>"
+            "• Conserve respaldos seguros de las llaves."
+        )
+
+        contenido.setWordWrap(True)
+        contenido.setTextFormat(Qt.TextFormat.RichText)
+        contenido.setStyleSheet(
+            "font-size: 14px; padding: 10px;"
+        )
+
+        area_desplazable = QScrollArea()
+        area_desplazable.setWidgetResizable(True)
+        area_desplazable.setWidget(contenido)
+
+        layout.addWidget(area_desplazable)
+
+        return pagina
+
+
+    def crear_ayuda(self):
+
+        pagina = QWidget()
+        layout = QVBoxLayout(pagina)
+
+        titulo = QLabel("Centro de ayuda")
+        titulo.setStyleSheet(
+            "font-size: 26px; font-weight: bold;"
+        )
+        layout.addWidget(titulo)
+
+        contenido = QLabel(
+            "<b>¿No puedo generar mis llaves?</b><br>"
+            "Verifique que no existan archivos de llaves previos "
+            "para ese usuario. Utilice una contraseña de al menos "
+            "12 caracteres y confirme que ambas contraseñas coincidan.<br><br>"
+
+            "<b>¿No puedo importar una llave pública?</b><br>"
+            "Compruebe que el archivo corresponda a una llave pública "
+            "RSA válida de 3072 bits y que su huella SHA-256 coincida "
+            "con la registrada como confiable.<br><br>"
+
+            "<b>¿Qué sucede si la contraseña es incorrecta?</b><br>"
+            "El sistema no podrá desbloquear la llave privada "
+            "necesaria para realizar la operación. Verifique que "
+            "está utilizando la contraseña del usuario correspondiente.<br><br>"
+
+            "<b>¿Por qué falla la verificación de la firma?</b><br>"
+            "Puede deberse a que el paquete fue modificado, la firma "
+            "no corresponde al documento o se está utilizando una "
+            "llave pública incorrecta. No continúe con la recepción "
+            "si la verificación falla.<br><br>"
+
+            "<b>¿Qué significa un error de integridad?</b><br>"
+            "Significa que los datos recibidos no superaron las "
+            "comprobaciones de autenticidad o integridad. No utilice "
+            "el documento hasta investigar la causa.<br><br>"
+
+            "<b>¿No se puede recuperar el documento?</b><br>"
+            "Verifique que el paquete esté completo, que pertenezca "
+            "al destinatario correcto y que la llave privada de "
+            "Usuario B esté disponible.<br><br>"
+
+            "<b>¿Dónde puedo consultar las operaciones realizadas?</b><br>"
+            "Ingrese al apartado Auditoría para consultar los eventos "
+            "registrados por el sistema.<br><br>"
+
+            "<b>¿Necesita más información?</b><br>"
+            "Consulte la Guía de uso para conocer el procedimiento "
+            "completo o el apartado Documentación para revisar "
+            "los aspectos técnicos y criptográficos del sistema."
+        )
+
+        contenido.setWordWrap(True)
+        contenido.setTextFormat(Qt.TextFormat.RichText)
+        contenido.setStyleSheet(
+            "font-size: 14px; padding: 10px;"
+        )
+
+        area_desplazable = QScrollArea()
+        area_desplazable.setWidgetResizable(True)
+        area_desplazable.setWidget(contenido)
+
+        layout.addWidget(area_desplazable)
+
+        return pagina
+
+
+    def crear_documentacion(self):
+
+        pagina = QWidget()
+        layout = QVBoxLayout(pagina)
+
+        titulo = QLabel("Documentación técnica")
+        titulo.setStyleSheet(
+            "font-size: 26px; font-weight: bold;"
+        )
+        layout.addWidget(titulo)
+
+        contenido = QLabel(
+            "<b>1. Arquitectura del sistema</b><br>"
+            "DataSecure Transfer está desarrollado en Python y "
+            "utiliza PySide6 para su interfaz gráfica. Su arquitectura "
+            "separa la interfaz de usuario de los módulos encargados "
+            "de las operaciones criptográficas, la gestión de llaves "
+            "y la auditoría.<br><br>"
+
+            "<b>2. Cifrado simétrico: AES-256-GCM</b><br>"
+            "Se utiliza para cifrar el contenido de los documentos "
+            "mediante una llave de 256 bits. El modo GCM proporciona "
+            "confidencialidad y autenticación de los datos cifrados.<br><br>"
+
+            "<b>3. Protección de la llave: RSA-OAEP</b><br>"
+            "La llave AES se protege mediante RSA de 3072 bits y "
+            "el esquema OAEP con SHA-256, permitiendo que únicamente "
+            "el destinatario autorizado pueda recuperarla mediante "
+            "su llave privada.<br><br>"
+
+            "<b>4. Firma digital: RSA-PSS</b><br>"
+            "Se utiliza RSA-PSS con SHA-256 para generar y verificar "
+            "firmas digitales, permitiendo comprobar la autenticidad "
+            "del remitente y detectar modificaciones en los datos "
+            "cubiertos por la firma.<br><br>"
+
+            "<b>5. Función hash: SHA-256</b><br>"
+            "Se utiliza para generar huellas digitales que permiten "
+            "identificar llaves públicas y comprobar su correspondencia "
+            "con los registros de confianza.<br><br>"
+
+            "<b>6. Estructura del paquete de transferencia</b><br>"
+            "El paquete de transferencia está compuesto por:<br>"
+            "• documento.enc: documento cifrado.<br>"
+            "• llave.enc: llave AES protegida.<br>"
+            "• metadatos.json: información asociada al documento.<br>"
+            "• manifiesto.json: información de la transferencia.<br>"
+            "• firma.bin: firma digital del paquete.<br><br>"
+
+            "<b>7. Gestión de llaves y confianza</b><br>"
+            "El sistema administra pares de llaves públicas y privadas "
+            "para los usuarios. Las llaves privadas se protegen mediante "
+            "contraseña y las llaves públicas se verifican mediante "
+            "huellas digitales registradas como confiables.<br><br>"
+
+            "<b>8. Registro de auditoría</b><br>"
+            "Las operaciones relevantes se registran para mantener "
+            "un historial de eventos, usuarios, fechas, resultados "
+            "y descripciones de las actividades realizadas.<br><br>"
+
+            "<b>9. Consideraciones de seguridad</b><br>"
+            "La seguridad del sistema depende del resguardo de las "
+            "llaves privadas, la protección de las contraseñas, "
+            "la verificación de las llaves públicas y la validación "
+            "de las firmas antes de recuperar los documentos."
+        )
+
+        contenido.setWordWrap(True)
+        contenido.setTextFormat(Qt.TextFormat.RichText)
+        contenido.setStyleSheet(
+            "font-size: 14px; padding: 10px;"
+        )
+
+        area_desplazable = QScrollArea()
+        area_desplazable.setWidgetResizable(True)
+        area_desplazable.setWidget(contenido)
+
+        layout.addWidget(area_desplazable)
+
+        return pagina
+
 
     def crear_envio(self):
 

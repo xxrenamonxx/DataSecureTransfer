@@ -10,6 +10,7 @@ from pathlib import Path
 from src.crypto import recibir
 from src.crypto import cifrar
 from src.crypto import generar_llaves
+from src.crypto import huellas
 
 @pytest.fixture
 def paquete_valido(tmp_path, monkeypatch):
@@ -58,6 +59,30 @@ def paquete_valido(tmp_path, monkeypatch):
             encoding=serialization.Encoding.PEM,
             format=serialization.PublicFormat.SubjectPublicKeyInfo
         )
+    )
+
+    # Preparar llave pública externa y huella confiable de A
+    externas_dir = tmp_path / "keys" / "externas"
+    externas_dir.mkdir(parents=True, exist_ok=True)
+
+    datos_publicos_a = ruta_publica.read_bytes()
+
+    (externas_dir / "usuario_A_public_key.pem").write_bytes(
+        datos_publicos_a
+    )
+
+    # Utilizar un registro de confianza independiente para las pruebas
+    archivo_huellas = tmp_path / "keys" / "huellas_confiables.json"
+
+    monkeypatch.setattr(
+        huellas,
+        "ARCHIVO_HUELLAS",
+        archivo_huellas
+    )
+
+    huellas.registrar_huella(
+        "usuario_A",
+        huellas.calcular_huella(datos_publicos_a)
     )
 
     # Preparar documento de prueba

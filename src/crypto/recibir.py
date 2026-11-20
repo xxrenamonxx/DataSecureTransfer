@@ -10,7 +10,7 @@ from cryptography.exceptions import InvalidSignature, InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
-
+from src.crypto import huellas
 
 # Directorios del proyecto
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -42,24 +42,34 @@ def serializar_manifiesto(manifiesto: dict) -> bytes:
 
 
 def cargar_llave_publica_usuario_a():
-    """Carga la llave pública del emisor."""
+    """Carga y verifica la llave pública confiable del emisor."""
 
-    ruta = KEYS_DIR / "usuario_A" / "public_key.pem"
+    ruta = KEYS_DIR / "externas" / "usuario_A_public_key.pem"
 
     if not ruta.is_file():
         raise FileNotFoundError(
-            "No se encontró la llave pública de Usuario A."
+            "No se encontró la llave pública importada de Usuario A."
         )
 
-    llave = serialization.load_pem_public_key(
-        ruta.read_bytes()
-    )
+    datos = ruta.read_bytes()
+
+    llave = serialization.load_pem_public_key(datos)
 
     if not isinstance(llave, rsa.RSAPublicKey):
         raise TypeError("La llave pública no es RSA.")
 
     if llave.key_size != 3072:
-        raise ValueError("Se esperaba una llave RSA de 3072 bits.")
+        raise ValueError(
+            "Se esperaba una llave RSA de 3072 bits."
+        )
+
+    huella = huellas.calcular_huella(datos)
+
+    if not huellas.verificar_huella("usuario_A", huella):
+        raise ValueError(
+            "La llave pública de Usuario A no coincide "
+            "con la huella confiable registrada."
+        )
 
     return llave
 
