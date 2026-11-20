@@ -45,3 +45,5 @@ __pycache__/
 # Archivos auxiliares locales
 probar_selector.py
 doc para pruebas.txt
+
+.venv-build/
