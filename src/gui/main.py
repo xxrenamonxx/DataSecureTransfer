@@ -2,6 +2,7 @@ import sys
 import json
 import hashlib
 
+from src.config import rutas
 from pathlib import Path
 from datetime import datetime
 from src.crypto import generar_llaves
@@ -817,11 +818,7 @@ class DataSecureTransfer(QMainWindow):
 
     def generar_llaves_usuario(self, usuario):
 
-        directorio = (
-            Path(__file__).resolve().parents[2]
-            / "keys"
-            / usuario
-        )
+        directorio = rutas.KEYS_DIR / usuario
 
         archivo_privada = directorio / "private_key.pem"
         archivo_publica = directorio / "public_key.pem"
@@ -912,11 +909,7 @@ class DataSecureTransfer(QMainWindow):
             )
 
     def obtener_estado_llaves(self, usuario):
-        directorio = (
-            Path(__file__).resolve().parents[2]
-            / "keys"
-            / usuario
-        )
+        directorio = rutas.KEYS_DIR / usuario
 
         privada = directorio / "private_key.pem"
         publica = directorio / "public_key.pem"
@@ -934,8 +927,7 @@ class DataSecureTransfer(QMainWindow):
 
     def obtener_huella_publica(self, usuario):
         ruta = (
-            Path(__file__).resolve().parents[2]
-            / "keys"
+            rutas.KEYS_DIR
             / usuario
             / "public_key.pem"
         )
@@ -1028,11 +1020,7 @@ class DataSecureTransfer(QMainWindow):
                 return
 
             # Guardar la llave verificada sin reemplazar originales
-            directorio = (
-                Path(__file__).resolve().parents[2]
-                / "keys"
-                / "externas"
-            )
+            directorio = rutas.KEYS_DIR / "externas"
 
             directorio.mkdir(parents=True, exist_ok=True)
 
@@ -1154,8 +1142,7 @@ class DataSecureTransfer(QMainWindow):
     def registrar_huella_confiable(self, usuario):
 
         ruta = (
-            Path(__file__).resolve().parents[2]
-            / "keys"
+            rutas.KEYS_DIR
             / usuario
             / "public_key.pem"
         )
@@ -1263,11 +1250,7 @@ class DataSecureTransfer(QMainWindow):
 
 
     def cargar_auditoria(self):
-        archivo = (
-            Path(__file__).resolve().parents[2]
-            / "logs"
-            / "auditoria.jsonl"
-        )
+        archivo = rutas.ARCHIVO_AUDITORIA
 
         self.tabla_auditoria.setRowCount(0)
 
@@ -1343,8 +1326,7 @@ class DataSecureTransfer(QMainWindow):
 
     def consultar_llave_publica(self, usuario):
         ruta = (
-            Path(__file__).resolve().parents[2]
-            / "keys"
+            rutas.KEYS_DIR
             / usuario
             / "public_key.pem"
         )
@@ -1366,12 +1348,7 @@ class DataSecureTransfer(QMainWindow):
         )
 
     def copiar_llave_publica(self, usuario):
-        ruta = (
-            Path(__file__).resolve().parents[2]
-            / "keys"
-            / usuario
-            / "public_key.pem"
-        )
+        ruta = rutas.KEYS_DIR / usuario / "public_key.pem"
 
         if not ruta.is_file():
             QMessageBox.warning(
@@ -1392,12 +1369,7 @@ class DataSecureTransfer(QMainWindow):
         )
 
     def exportar_llave_publica(self, usuario):
-        ruta = (
-            Path(__file__).resolve().parents[2]
-            / "keys"
-            / usuario
-            / "public_key.pem"
-        )
+        ruta = rutas.KEYS_DIR / usuario / "public_key.pem"
 
         if not ruta.is_file():
             QMessageBox.warning(

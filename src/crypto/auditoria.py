@@ -3,11 +3,12 @@ import json
 
 from pathlib import Path
 from datetime import datetime, timezone
+from src.config import rutas
 
 
-BASE_DIR = Path(__file__).resolve().parents[2]
-LOGS_DIR = BASE_DIR / "logs"
-ARCHIVO_AUDITORIA = LOGS_DIR / "auditoria.jsonl"
+BASE_DIR = rutas.BASE_DIR
+LOGS_DIR = rutas.LOGS_DIR
+ARCHIVO_AUDITORIA = rutas.ARCHIVO_AUDITORIA
 
 
 def registrar_evento(

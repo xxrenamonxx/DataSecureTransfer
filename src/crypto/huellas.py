@@ -4,8 +4,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
-BASE_DIR = Path(__file__).resolve().parents[2]
-ARCHIVO_HUELLAS = BASE_DIR / "keys" / "huellas_confiables.json"
+from src.config import rutas
+
+
+BASE_DIR = rutas.BASE_DIR
+ARCHIVO_HUELLAS = rutas.ARCHIVO_HUELLAS
 
 
 def calcular_huella(datos: bytes) -> str:

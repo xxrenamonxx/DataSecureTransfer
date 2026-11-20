@@ -6,11 +6,11 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 
-# Directorio raíz del proyecto
-BASE_DIR = Path(__file__).resolve().parents[2]
+from src.config import rutas
 
-# Directorio donde se almacenarán las llaves
-KEYS_DIR = BASE_DIR / "keys"
+
+BASE_DIR = rutas.BASE_DIR
+KEYS_DIR = rutas.KEYS_DIR
 
 # Parámetros RSA
 KEY_SIZE = 3072

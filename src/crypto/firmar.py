@@ -10,10 +10,13 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
 
-# Directorios del proyecto
-BASE_DIR = Path(__file__).resolve().parents[2]
-KEYS_DIR = BASE_DIR / "keys"
-TRANSFER_DIR = BASE_DIR / "transferencia"
+# Directorios de la aplicación
+from src.config import rutas
+
+
+BASE_DIR = rutas.BASE_DIR
+KEYS_DIR = rutas.KEYS_DIR
+TRANSFER_DIR = rutas.TRANSFER_DIR
 
 # Archivos de transferencia
 DOCUMENTO_CIFRADO = TRANSFER_DIR / "documento.enc"
