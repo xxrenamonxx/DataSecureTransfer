@@ -1,6 +1,7 @@
 import sys
 import json
 import hashlib
+import shutil
 
 from src.config import rutas
 from pathlib import Path
@@ -9,17 +10,157 @@ from src.crypto import generar_llaves
 from src.crypto import huellas
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
+from PySide6.QtGui import QDesktopServices
 
 from PySide6.QtWidgets import (
-    QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
+    QApplication, QMainWindow, QWidget, QDialog, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QStackedWidget, QMessageBox, QFileDialog,
     QInputDialog, QLineEdit,QTableWidget, QTableWidgetItem, QHeaderView, QScrollArea
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QUrl
 
 from src.crypto import cifrar
 from src.crypto import auditoria
 
+class TutorialInicial(QDialog):
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+
+        self.setWindowTitle("Asistente de configuración inicial")
+        self.setMinimumSize(650, 420)
+        self.setModal(True)
+
+        self.paso_actual = 0
+
+        self.pasos = [
+            (
+                "Bienvenido a DataSecure Transfer",
+                "Este asistente te guiará en la configuración inicial "
+                "del sistema y en el procedimiento de transferencia "
+                "segura de documentos."
+            ),
+            (
+                "1. Generación de llaves",
+                "Genera los pares de llaves RSA-3072 de Usuario A "
+                "(emisor) y Usuario B (receptor). Cada llave privada "
+                "debe protegerse con una contraseña segura de al menos "
+                "12 caracteres."
+            ),
+            (
+                "2. Intercambio de llaves públicas",
+                "Exporta las llaves públicas e intercámbialas con el "
+                "otro usuario. Nunca compartas las llaves privadas "
+                "ni sus contraseñas."
+            ),
+            (
+                "3. Verificación de huellas",
+                "Compara las huellas SHA-256 de las llaves públicas "
+                "mediante un canal independiente y confiable. "
+                "Registra únicamente las huellas que hayas verificado."
+            ),
+            (
+                "4. Envío de documentos",
+                "Selecciona el documento que deseas enviar. El sistema "
+                "lo cifra mediante AES-256-GCM, protege la llave "
+                "simétrica con RSA-OAEP y genera una firma digital "
+                "RSA-PSS."
+            ),
+            (
+                "5. Recepción de documentos",
+                "El destinatario debe disponer del paquete completo. "
+                "El sistema verifica la firma y la integridad antes "
+                "de permitir la recuperación del documento."
+            ),
+            (
+                "6. Auditoría y finalización",
+                "Consulta el apartado Auditoría para revisar las "
+                "operaciones registradas. La configuración inicial "
+                "estará lista cuando ambos usuarios tengan sus llaves "
+                "y se hayan verificado las llaves públicas necesarias."
+            )
+        ]
+
+        layout = QVBoxLayout(self)
+
+        self.etiqueta_progreso = QLabel()
+        self.etiqueta_progreso.setStyleSheet(
+            "font-size: 12px; color: gray;"
+        )
+
+        self.titulo_paso = QLabel()
+        self.titulo_paso.setStyleSheet(
+            "font-size: 22px; font-weight: bold;"
+        )
+        self.titulo_paso.setWordWrap(True)
+
+        self.descripcion_paso = QLabel()
+        self.descripcion_paso.setWordWrap(True)
+        self.descripcion_paso.setStyleSheet(
+            "font-size: 15px; padding: 10px;"
+        )
+
+        self.boton_anterior = QPushButton("Anterior")
+        self.boton_siguiente = QPushButton("Siguiente")
+        self.boton_omitir = QPushButton("Omitir tutorial")
+
+        self.boton_anterior.clicked.connect(
+            self.paso_anterior
+        )
+
+        self.boton_siguiente.clicked.connect(
+            self.paso_siguiente
+        )
+
+        self.boton_omitir.clicked.connect(self.reject)
+
+        botones = QHBoxLayout()
+        botones.addWidget(self.boton_anterior)
+        botones.addStretch()
+        botones.addWidget(self.boton_omitir)
+        botones.addWidget(self.boton_siguiente)
+
+        layout.addWidget(self.etiqueta_progreso)
+        layout.addWidget(self.titulo_paso)
+        layout.addWidget(self.descripcion_paso)
+        layout.addStretch()
+        layout.addLayout(botones)
+
+        self.actualizar_paso()
+
+    def actualizar_paso(self):
+
+        titulo, descripcion = self.pasos[self.paso_actual]
+
+        self.etiqueta_progreso.setText(
+            f"Paso {self.paso_actual + 1} de {len(self.pasos)}"
+        )
+
+        self.titulo_paso.setText(titulo)
+        self.descripcion_paso.setText(descripcion)
+
+        self.boton_anterior.setEnabled(
+            self.paso_actual > 0
+        )
+
+        if self.paso_actual == len(self.pasos) - 1:
+            self.boton_siguiente.setText("Finalizar")
+        else:
+            self.boton_siguiente.setText("Siguiente")
+
+    def paso_anterior(self):
+
+        if self.paso_actual > 0:
+            self.paso_actual -= 1
+            self.actualizar_paso()
+
+    def paso_siguiente(self):
+
+        if self.paso_actual < len(self.pasos) - 1:
+            self.paso_actual += 1
+            self.actualizar_paso()
+        else:
+            self.accept()
 
 class DataSecureTransfer(QMainWindow):
 
@@ -31,7 +172,12 @@ class DataSecureTransfer(QMainWindow):
 
         self.archivo_seleccionado = None
 
+        self.configuracion = self.cargar_configuracion()
+
         self.crear_interfaz()
+
+        if not self.configuracion.get("tutorial_mostrado", False):
+            self.abrir_tutorial()
 
     def crear_interfaz(self):
 
@@ -54,14 +200,12 @@ class DataSecureTransfer(QMainWindow):
 
         opciones = [
             ("Inicio", self.crear_inicio),
+            ("Gestión de llaves", self.crear_llaves),
             ("Enviar documento", self.crear_envio),
             ("Recibir documento", self.crear_recepcion),
-            ("Gestión de llaves", self.crear_llaves),
             ("Auditoría", self.crear_auditoria),
-            ("Acerca de", self.crear_acerca_de),
-            ("Guía de uso", self.crear_guia_uso),
             ("Ayuda", self.crear_ayuda),
-            ("Documentación", self.crear_documentacion),
+            ("Acerca de", self.crear_acerca_de),
         ]
 
         for nombre, funcion in opciones:
@@ -129,6 +273,16 @@ class DataSecureTransfer(QMainWindow):
             "font-size: 26px; font-weight: bold;"
         )
         layout.addWidget(titulo)
+
+        self.boton_tutorial = QPushButton(
+            "Iniciar tutorial de configuración"
+        )
+
+        self.boton_tutorial.clicked.connect(
+            self.abrir_tutorial
+        )
+
+        layout.addWidget(self.boton_tutorial)
 
         descripcion = QLabel(
             "<b>Proyecto:</b><br>"
@@ -304,6 +458,64 @@ class DataSecureTransfer(QMainWindow):
 
         return pagina
 
+    def cargar_configuracion(self):
+
+        archivo = rutas.ARCHIVO_CONFIGURACION
+
+        if not archivo.is_file():
+            return {}
+
+        try:
+            with archivo.open("r", encoding="utf-8") as f:
+                configuracion = json.load(f)
+
+            if isinstance(configuracion, dict):
+                return configuracion
+
+            return {}
+
+        except (OSError, json.JSONDecodeError):
+            return {}
+
+    def guardar_configuracion(self, configuracion):
+
+        archivo = rutas.ARCHIVO_CONFIGURACION
+
+        archivo.parent.mkdir(
+            parents=True,
+            exist_ok=True
+        )
+
+        temporal = archivo.with_suffix(".tmp")
+
+        with temporal.open("w", encoding="utf-8") as f:
+            json.dump(
+                configuracion,
+                f,
+                indent=4,
+                ensure_ascii=False
+            )
+
+        temporal.replace(archivo)
+
+    def abrir_tutorial(self):
+
+        tutorial = TutorialInicial(self)
+        resultado = tutorial.exec()
+
+        self.configuracion["tutorial_mostrado"] = True
+
+        if resultado == QDialog.DialogCode.Accepted:
+            self.configuracion["tutorial_completado"] = True
+
+            QMessageBox.information(
+                self,
+                "Tutorial finalizado",
+                "Has terminado el tutorial de configuración inicial."
+            )
+
+        self.guardar_configuracion(self.configuracion)
+
 
     def crear_documentacion(self):
 
@@ -453,6 +665,96 @@ class DataSecureTransfer(QMainWindow):
 
     
 
+    def respaldar_transferencia_existente(self):
+
+        archivos = [
+            "documento.enc",
+            "llave.enc",
+            "metadatos.json",
+            "manifiesto.json",
+            "firma.bin"
+        ]
+
+        directorio = rutas.TRANSFER_DIR
+
+        existentes = [
+            directorio / nombre
+            for nombre in archivos
+            if (directorio / nombre).is_file()
+        ]
+
+        if not existentes:
+            return True
+
+        respuesta = QMessageBox.question(
+            self,
+            "Transferencia anterior encontrada",
+            "Ya existe una transferencia en el directorio.\n\n"
+            "¿Deseas respaldarla antes de continuar?\n\n"
+            "El respaldo se guardará en una subcarpeta "
+            "old con fecha y hora.",
+            QMessageBox.StandardButton.Yes
+            | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.Yes
+        )
+
+        if respuesta != QMessageBox.StandardButton.Yes:
+            return False
+
+        try:
+            directorio_old = directorio / "old"
+            directorio_old.mkdir(
+                parents=True,
+                exist_ok=True
+            )
+
+            marca_tiempo = datetime.now().strftime(
+                "%Y-%m-%d_%H-%M-%S"
+            )
+
+            respaldo = directorio_old / marca_tiempo
+
+            contador = 1
+
+            while respaldo.exists():
+                respaldo = directorio_old / (
+                    f"{marca_tiempo}_{contador:02d}"
+                )
+                contador += 1
+
+            respaldo.mkdir(parents=True)
+
+            # Copiar primero todos los archivos.
+            for origen in existentes:
+                shutil.copy2(
+                    origen,
+                    respaldo / origen.name
+                )
+
+            # Eliminar originales solamente después
+            # de completar todas las copias.
+            for origen in existentes:
+                origen.unlink()
+
+            QMessageBox.information(
+                self,
+                "Respaldo creado",
+                "La transferencia anterior fue respaldada.\n\n"
+                f"Ubicación:\n{respaldo}"
+            )
+
+            return True
+
+        except OSError as error:
+            QMessageBox.critical(
+                self,
+                "Error al crear respaldo",
+                "No fue posible respaldar la transferencia.\n\n"
+                f"Error: {error}\n\n"
+                "No se iniciará una nueva transferencia."
+            )
+            return False
+
     
     def ejecutar_cifrado(self):
 
@@ -478,6 +780,11 @@ class DataSecureTransfer(QMainWindow):
             return
 
         self.boton_cifrar.setEnabled(False)
+        self.boton_cifrar.setEnabled(False)
+
+        if not self.respaldar_transferencia_existente():
+            self.boton_cifrar.setEnabled(True)
+            return
 
         try:
             cifrar.cifrar_documento(self.archivo_seleccionado)
@@ -502,6 +809,10 @@ class DataSecureTransfer(QMainWindow):
                 "El documento fue cifrado y firmado correctamente."
             )
 
+            QDesktopServices.openUrl(
+                QUrl.fromLocalFile(str(rutas.TRANSFER_DIR))
+            )
+
         except Exception as error:
 
             auditoria.registrar_evento(
@@ -521,6 +832,7 @@ class DataSecureTransfer(QMainWindow):
             self.boton_cifrar.setEnabled(True)
 
 
+
     def crear_recepcion(self):
         pagina = QWidget()
         layout = QVBoxLayout(pagina)
@@ -537,9 +849,28 @@ class DataSecureTransfer(QMainWindow):
         descripcion.setWordWrap(True)
 
         informacion = QLabel(
-            "El paquete debe encontrarse en la carpeta transferencia."
+            "PASO 1. Selecciona los cinco archivos que recibiste:\n\n"
+            "• documento.enc\n"
+            "• llave.enc\n"
+            "• metadatos.json\n"
+            "• manifiesto.json\n"
+            "• firma.bin\n\n"
+            "Los archivos se copiarán automáticamente a:\n"
+            f"{rutas.TRANSFER_DIR}\n\n"
+            "PASO 2. Una vez preparado el paquete, verifica la firma "
+            "y recupera el documento.\n\n"
+            "El documento recuperado se guardará en:\n"
+            f"{rutas.RECEIVED_DIR}"
         )
         informacion.setWordWrap(True)
+
+        self.boton_seleccionar = QPushButton(
+            "Seleccionar archivos del paquete"
+        )
+        self.boton_seleccionar.setMinimumHeight(45)
+        self.boton_seleccionar.clicked.connect(
+            self.seleccionar_archivos_paquete
+        )
 
         self.boton_recibir = QPushButton(
             "Verificar y recuperar documento"
@@ -555,11 +886,90 @@ class DataSecureTransfer(QMainWindow):
         layout.addSpacing(20)
         layout.addWidget(informacion)
         layout.addSpacing(15)
+        layout.addWidget(self.boton_seleccionar)
+        layout.addSpacing(10)
         layout.addWidget(self.boton_recibir)
         layout.addStretch()
 
         return pagina
 
+
+    def seleccionar_archivos_paquete(self):
+
+        archivos_requeridos = {
+            "documento.enc",
+            "llave.enc",
+            "metadatos.json",
+            "manifiesto.json",
+            "firma.bin"
+        }
+
+        archivos, _ = QFileDialog.getOpenFileNames(
+            self,
+            "Seleccionar archivos del paquete recibido",
+            str(Path.home() / "Downloads"),
+            "Archivos del paquete (*.*)"
+        )
+
+        if not archivos:
+            return
+
+        seleccionados = {}
+
+        for archivo in archivos:
+            ruta = Path(archivo)
+
+            if ruta.name in archivos_requeridos:
+                if ruta.name in seleccionados:
+                    QMessageBox.warning(
+                        self,
+                        "Archivo duplicado",
+                        f"Seleccionaste más de una vez: {ruta.name}"
+                    )
+                    return
+
+                seleccionados[ruta.name] = ruta
+
+        faltantes = archivos_requeridos - set(seleccionados)
+
+        if faltantes:
+            QMessageBox.warning(
+                self,
+                "Paquete incompleto",
+                "Faltan los siguientes archivos:\n\n"
+                + "\n".join(sorted(faltantes))
+            )
+            return
+
+        directorio = rutas.TRANSFER_DIR
+
+        if not self.respaldar_transferencia_existente():
+            return
+
+        try:
+            directorio.mkdir(
+                parents=True,
+                exist_ok=True
+            )
+
+            for nombre, origen in seleccionados.items():
+                destino = directorio / nombre
+                shutil.copy2(origen, destino)
+
+            QMessageBox.information(
+                self,
+                "Paquete preparado",
+                "Los cinco archivos se copiaron correctamente.\n\n"
+                f"Ubicación:\n{directorio}\n\n"
+                "Ya puedes verificar y recuperar el documento."
+            )
+
+        except OSError as error:
+            QMessageBox.critical(
+                self,
+                "Error al copiar archivos",
+                f"No fue posible preparar el paquete:\n{error}"
+            )
     
     def ejecutar_recepcion(self):
 
@@ -838,18 +1248,22 @@ class DataSecureTransfer(QMainWindow):
         contrasena, aceptado = QInputDialog.getText(
             self,
             f"Configuración de {usuario}",
-            "Introduce una contraseña de al menos 12 caracteres:",
+            "Contraseña (mínimo 12 caracteres, "
+            "mayúscula, minúscula, número y carácter especial):",
             QLineEdit.EchoMode.Password
         )
 
         if not aceptado:
             return
 
-        if len(contrasena) < 12:
+        try:
+            generar_llaves.validar_contrasena(contrasena)
+
+        except ValueError as error:
             QMessageBox.warning(
                 self,
-                "Contraseña insuficiente",
-                "La contraseña debe tener al menos 12 caracteres."
+                "Contraseña no válida",
+                str(error)
             )
             return
 
@@ -885,6 +1299,21 @@ class DataSecureTransfer(QMainWindow):
                 descripcion=(
                     "Se generó un par de llaves RSA de 3072 bits."
                 )
+            )
+
+            if usuario == "usuario_A":
+                etiqueta_estado = self.estado_llaves_a
+                etiqueta_huella = self.huella_llaves_a
+            else:
+                etiqueta_estado = self.estado_llaves_b
+                etiqueta_huella = self.huella_llaves_b
+
+            etiqueta_estado.setText(
+                self.obtener_estado_llaves(usuario)
+            )
+
+            etiqueta_huella.setText(
+                "SHA-256: " + self.obtener_huella_publica(usuario)
             )
 
             QMessageBox.information(
@@ -1097,6 +1526,13 @@ class DataSecureTransfer(QMainWindow):
             self.cargar_auditoria
         )
 
+        self.boton_exportar_auditoria = QPushButton(
+            "Exportar registros de auditoría"
+        )
+        self.boton_exportar_auditoria.clicked.connect(
+            self.exportar_auditoria
+        )
+
         self.etiqueta_estado_auditoria = QLabel("")
 
         self.tabla_auditoria = QTableWidget()
@@ -1133,6 +1569,7 @@ class DataSecureTransfer(QMainWindow):
         layout.addWidget(self.boton_actualizar_auditoria)
         layout.addWidget(self.etiqueta_estado_auditoria)
         layout.addWidget(self.tabla_auditoria)
+        layout.addWidget(self.boton_exportar_auditoria)
 
         self.cargar_auditoria()
 
@@ -1246,6 +1683,73 @@ class DataSecureTransfer(QMainWindow):
                 self,
                 "Error de consulta",
                 f"No fue posible consultar la huella:\n{error}"
+            )
+
+
+    def exportar_auditoria(self):
+
+        archivo_origen = rutas.ARCHIVO_AUDITORIA
+
+        if not archivo_origen.is_file():
+            QMessageBox.warning(
+                self,
+                "Auditoría no disponible",
+                "Todavía no existe un archivo de auditoría para exportar."
+            )
+            return
+
+        destino, _ = QFileDialog.getSaveFileName(
+            self,
+            "Exportar registros de auditoría",
+            str(Path.home() / "auditoria.jsonl"),
+            "Archivos JSONL (*.jsonl);;Todos los archivos (*.*)"
+        )
+
+        if not destino:
+            return
+
+        archivo_destino = Path(destino)
+
+        if archivo_destino.resolve() == archivo_origen.resolve():
+            QMessageBox.warning(
+                self,
+                "Destino no válido",
+                "No puedes seleccionar el archivo original como destino."
+            )
+            return
+
+        if archivo_destino.exists():
+            respuesta = QMessageBox.question(
+                self,
+                "Confirmar reemplazo",
+                "El archivo seleccionado ya existe.\n\n"
+                "¿Deseas reemplazarlo?",
+                QMessageBox.StandardButton.Yes
+                | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No
+            )
+
+            if respuesta != QMessageBox.StandardButton.Yes:
+                return
+
+        try:
+            shutil.copy2(
+                archivo_origen,
+                archivo_destino
+            )
+
+            QMessageBox.information(
+                self,
+                "Exportación correcta",
+                "Los registros de auditoría se exportaron correctamente.\n\n"
+                f"Ubicación:\n{archivo_destino}"
+            )
+
+        except OSError as error:
+            QMessageBox.critical(
+                self,
+                "Error de exportación",
+                f"No fue posible exportar la auditoría:\n{error}"
             )
 
 

@@ -85,3 +85,6 @@ RECEIVED_DIR = DOCUMENTS_DIR / "recibidos"
 
 # Archivo de huellas confiables.
 ARCHIVO_HUELLAS = KEYS_DIR / "huellas_confiables.json"
+
+# Configuración y preferencias de la aplicación.
+ARCHIVO_CONFIGURACION = APP_DATA_DIR / "configuracion.json"

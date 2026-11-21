@@ -17,6 +17,42 @@ KEY_SIZE = 3072
 PUBLIC_EXPONENT = 65537
 
 
+def validar_contrasena(contrasena: str) -> None:
+    """Comprueba los requisitos mínimos de seguridad."""
+
+    if not isinstance(contrasena, str):
+        raise ValueError("La contraseña debe ser texto.")
+
+    if len(contrasena) < 12:
+        raise ValueError(
+            "La contraseña debe tener al menos 12 caracteres."
+        )
+
+    if not any(c.isupper() for c in contrasena):
+        raise ValueError(
+            "Debe incluir al menos una letra mayúscula."
+        )
+
+    if not any(c.islower() for c in contrasena):
+        raise ValueError(
+            "Debe incluir al menos una letra minúscula."
+        )
+
+    if not any(c.isdigit() for c in contrasena):
+        raise ValueError(
+            "Debe incluir al menos un número."
+        )
+
+    if not any(
+        not c.isalnum() and not c.isspace()
+        for c in contrasena
+    ):
+        raise ValueError(
+            "Debe incluir al menos un carácter especial."
+        )
+
+
+
 def generar_par_llaves(usuario: str, contrasena: str) -> None:
     """
     Genera un par de llaves RSA para un usuario.
@@ -24,10 +60,7 @@ def generar_par_llaves(usuario: str, contrasena: str) -> None:
     La llave privada se protege mediante una contraseña.
     La llave pública se almacena sin cifrar.
     """
-    if not isinstance(contrasena, str) or len(contrasena) < 12:
-        raise ValueError(
-            "La contraseña debe tener al menos 12 caracteres."
-        )
+    validar_contrasena(contrasena)
 
     if usuario not in ("usuario_A", "usuario_B"):
         raise ValueError("El identificador de usuario no es válido.")

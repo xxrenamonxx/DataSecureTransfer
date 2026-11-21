@@ -361,33 +361,44 @@ def descifrar_documento(
     # Crear directorio de recepción
     RECEIVED_DIR.mkdir(parents=True, exist_ok=True)
 
-    ruta_salida = RECEIVED_DIR / nombre_original
-
-    # No sobrescribir documentos existentes
+    # Guardar documento sin sobrescribir archivos existentes.
+    nombre = Path(nombre_original)
+    contador = 0
     archivo_creado = False
 
-    try:
-        with ruta_salida.open("xb") as archivo:
-            archivo_creado = True
-            archivo.write(datos_originales)
+    while True:
 
-    except FileExistsError:
-        raise FileExistsError(
-            f"Ya existe un archivo llamado {nombre_original} "
-            "en la carpeta recibidos."
-        )
+        if contador == 0:
+            nombre_destino = nombre_original
+        else:
+            nombre_destino = (
+                f"{nombre.stem}_{contador}{nombre.suffix}"
+            )
 
-    except OSError:
-        # Eliminar el archivo parcial si esta operación lo creó
-        if archivo_creado:
-            try:
-                ruta_salida.unlink(missing_ok=True)
-            except OSError:
-                pass
+        ruta_salida = RECEIVED_DIR / nombre_destino
 
-        raise
+        try:
+            with ruta_salida.open("xb") as archivo:
+                archivo_creado = True
+                archivo.write(datos_originales)
+
+            break
+
+        except FileExistsError:
+            contador += 1
+            continue
+
+        except OSError:
+            if archivo_creado:
+                try:
+                    ruta_salida.unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+            raise
 
     return ruta_salida
+
 
 
 def main():

@@ -472,12 +472,18 @@ def test_no_sobrescribir_archivo_recibido(paquete_valido):
         "documento_prueba.txt"
     )
 
-    # El sistema debe rechazar la escritura sobre el archivo existente
-    with pytest.raises(FileExistsError):
-        recibir.descifrar_documento(manifiesto)
+    # El sistema debe conservar el archivo existente
+    # y generar un nombre alternativo.
+    ruta_recuperada = recibir.descifrar_documento(manifiesto)
 
-    # Comprobar que el contenido original permanece intacto
+    assert ruta_recuperada.name == "documento_prueba_1.txt"
+    assert ruta_recuperada.exists()
+
+    # Comprobar que ambos documentos conservan su contenido.
     assert ruta_existente.read_bytes() == contenido_existente
+    assert ruta_recuperada.read_bytes() == (
+    b"Documento de prueba de DataSecure Transfer."
+)
 
 @pytest.mark.parametrize(
 "nombre_archivo",
@@ -978,7 +984,7 @@ def test_generar_llaves_no_sobrescribe_existentes(
     with pytest.raises(FileExistsError):
         generar_llaves.generar_par_llaves(
             "usuario_A",
-            "contrasena-segura-123"
+            "Contrasena-Segura-123!"
         )
 
     assert archivo_privada.read_bytes() == contenido_privado
@@ -996,7 +1002,7 @@ def test_generar_llaves_guarda_privada_cifrada(
         directorio_keys
     )
 
-    contrasena = "contrasena-segura-123"
+    contrasena = "Contrasena-Segura-123!"
 
     generar_llaves.generar_par_llaves(
         "usuario_A",
@@ -1061,7 +1067,7 @@ def test_generar_llaves_limpia_archivos_si_falla_guardado(
     with pytest.raises(OSError, match="Fallo simulado"):
         generar_llaves.generar_par_llaves(
             "usuario_A",
-            "contrasena-segura-123"
+           "Contrasena-Segura-123!"
         )
 
     directorio_usuario = directorio_keys / "usuario_A"
@@ -1074,20 +1080,26 @@ def test_generar_llaves_limpia_archivos_si_falla_guardado(
         directorio_usuario / "public_key.pem"
     ).exists()
 
+
 @pytest.mark.parametrize(
-    "contrasena",
+    "contrasena, mensaje",
     [
-        "",
-        "corta",
-        "12345678901",
-        None,
-        123
+        ("", "al menos 12 caracteres"),
+        ("corta", "al menos 12 caracteres"),
+        ("12345678901", "al menos 12 caracteres"),
+        (None, "debe ser texto"),
+        (123, "debe ser texto"),
+        ("contrasena-segura-123", "mayúscula"),
+        ("CONTRASENA-SEGURA-123!", "minúscula"),
+        ("Contrasena-Segura-ABC!", "número"),
+        ("ContrasenaSegura123", "carácter especial"),
     ]
 )
 def test_generar_llaves_rechaza_contrasena_invalida(
     tmp_path,
     monkeypatch,
-    contrasena
+    contrasena,
+    mensaje
 ):
     directorio_keys = tmp_path / "keys"
 
@@ -1097,10 +1109,7 @@ def test_generar_llaves_rechaza_contrasena_invalida(
         directorio_keys
     )
 
-    with pytest.raises(
-        ValueError,
-        match="al menos 12 caracteres"
-    ):
+    with pytest.raises(ValueError, match=mensaje):
         generar_llaves.generar_par_llaves(
             "usuario_A",
             contrasena

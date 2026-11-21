@@ -47,3 +47,17 @@ probar_selector.py
 doc para pruebas.txt
 
 .venv-build/
+
+/installer/output/
+
+# Configuración local de la aplicación
+/configuracion.json
+
+# Respaldos locales de transferencias
+/respaldo_transferencia_*/
+
+# Archivos generados del instalador
+/installer/output/
+
+# Instaladores ejecutables
+/installer/*.exe
