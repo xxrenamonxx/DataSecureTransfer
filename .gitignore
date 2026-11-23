@@ -26,6 +26,7 @@ Thumbs.db
 dist/
 build/
 *.spec
+!DataSecureTransfer.spec
 
 # Material criptografico y confianza local
 keys/

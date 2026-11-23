@@ -1,6 +1,6 @@
 
 #define MyAppName "DataSecure Transfer"
-#define MyAppVersion "1.0.2"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "DataSecure Transfer"
 #define MyAppExeName "DataSecureTransfer.exe"
 
@@ -16,11 +16,12 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=output
-OutputBaseFilename=DataSecureTransfer-Setup-1.0.2
+OutputBaseFilename=DataSecureTransfer-Setup-1.1.0
 UninstallDisplayIcon={app}\DataSecureTransfer.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\assets\datasecure_icon.ico
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"

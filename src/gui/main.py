@@ -1,9 +1,9 @@
-import sys
+﻿import sys
 import json
 import hashlib
 import shutil
 import tempfile
-
+import ctypes
 
 from src.config import rutas
 from pathlib import Path
@@ -12,7 +12,9 @@ from src.crypto import generar_llaves
 from src.crypto import huellas
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QIcon, QPixmap
+
+
 
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QDialog, QVBoxLayout, QHBoxLayout,
@@ -23,6 +25,8 @@ from PySide6.QtCore import Qt, QUrl
 
 from src.crypto import cifrar
 from src.crypto import auditoria
+
+VERSION = "1.1.0"
 
 class TutorialInicial(QDialog):
 
@@ -170,6 +174,14 @@ class DataSecureTransfer(QMainWindow):
         super().__init__()
 
         self.setWindowTitle("DataSecure Transfer")
+
+        ruta_recursos = Path(
+            getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2])
+        )
+
+        ruta_icono = ruta_recursos / "assets" / "datasecure_icon.ico"
+        self.setWindowIcon(QIcon(str(ruta_icono)))
+
         self.setMinimumSize(900, 600)
 
         self.archivo_seleccionado = None
@@ -257,13 +269,56 @@ class DataSecureTransfer(QMainWindow):
 
     def crear_inicio(self):
 
-        return self.crear_pagina_base(
-            "Bienvenido a DataSecure Transfer",
+        pagina = QWidget()
+        layout = QVBoxLayout(pagina)
+
+        titulo = QLabel("Bienvenido a DataSecure Transfer")
+        titulo.setStyleSheet(
+            "font-size: 26px; font-weight: bold;"
+        )
+        titulo.setAlignment(Qt.AlignCenter)
+
+        layout.addWidget(titulo)
+
+        descripcion = QLabel(
             "Sistema de transferencia segura de documentos "
             "mediante cifrado AES-256-GCM, protección RSA-3072 "
             "y firmas digitales RSA-PSS."
         )
-    
+        descripcion.setWordWrap(True)
+        descripcion.setAlignment(Qt.AlignCenter)
+        descripcion.setStyleSheet("font-size: 14px;")
+
+        ruta_recursos = Path(
+            getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2])
+        )
+
+        ruta_imagen = ruta_recursos / "assets" / "datasecure_inicio.jpg"
+
+        imagen = QLabel()
+        imagen.setAlignment(Qt.AlignCenter)
+
+        pixmap = QPixmap(str(ruta_imagen))
+
+        if not pixmap.isNull():
+            imagen.setPixmap(
+                pixmap.scaled(
+                    680,
+                    340,
+                    Qt.KeepAspectRatio,
+                    Qt.SmoothTransformation
+                )
+            )
+        else:
+            imagen.setText("No se pudo cargar la imagen de bienvenida.")
+
+        layout.addWidget(imagen)
+
+        layout.addWidget(descripcion)
+        layout.addStretch()
+
+        return pagina
+
 
     def crear_acerca_de(self):
 
@@ -302,15 +357,18 @@ class DataSecureTransfer(QMainWindow):
             "<b>Profesor:</b> Eduardo Daniel Muñoz Hernández<br>"
             "<b>Periodo:</b> 11 al 29 de noviembre de 2026<br><br>"
 
-            "<b>Autores:</b><br>"
-            "1. César Hernández Rosas<br>"
-            "2. Jair Emmanuel Lua Jiménez<br>"
-            "3. Carlos Isaac Avelar Enríquez<br><br>"
-
             "<b>Tecnologías y algoritmos:</b><br>"
             "Python · PySide6 · Cryptography<br>"
             "AES-256-GCM · RSA-3072 · RSA-OAEP · "
-            "RSA-PSS · SHA-256"
+            "RSA-PSS · SHA-256<br><br>"
+
+            "<b>Información del proyecto:</b><br>"
+            "<b>Versión:</b> " + VERSION + "<br>"
+            "<b>Integrantes:</b><br>"
+            "César Hernández Rosas<br>"
+            "Jair Emmanuel Lua Jiménez<br>"
+            "Carlos Isaac Avelar Enríquez<br><br>"
+            "Copyright © 2026 · Todos los derechos reservados."
         )
 
         descripcion.setWordWrap(True)
@@ -665,7 +723,7 @@ class DataSecureTransfer(QMainWindow):
 
             self.boton_cifrar.setEnabled(True)
 
-    
+
 
     def respaldar_transferencia_existente(self):
 
@@ -757,7 +815,7 @@ class DataSecureTransfer(QMainWindow):
             )
             return False
 
-    
+
     def ejecutar_cifrado(self):
 
         if self.archivo_seleccionado is None:
@@ -792,8 +850,11 @@ class DataSecureTransfer(QMainWindow):
             cifrar.cifrar_documento(self.archivo_seleccionado)
 
             from src.crypto import firmar
+            from src.crypto import paquetes
 
             firmar.firmar_transferencia(contrasena)
+
+            ruta_paquete = paquetes.crear_paquete()
 
             auditoria.registrar_evento(
                 operacion="ENVIO",
@@ -808,7 +869,9 @@ class DataSecureTransfer(QMainWindow):
             QMessageBox.information(
                 self,
                 "Transferencia exitosa",
-                "El documento fue cifrado y firmado correctamente."
+                "El documento fue cifrado y firmado correctamente.\n\n"
+                "También se generó el paquete ZIP:\n"
+                f"{ruta_paquete.name}"
             )
 
             QDesktopServices.openUrl(
@@ -895,7 +958,6 @@ class DataSecureTransfer(QMainWindow):
 
         return pagina
 
-
     def seleccionar_archivos_paquete(self):
 
         archivos_requeridos = {
@@ -906,103 +968,149 @@ class DataSecureTransfer(QMainWindow):
             "firma.bin"
         }
 
-        archivos, _ = QFileDialog.getOpenFileNames(
+        archivo, _ = QFileDialog.getOpenFileName(
             self,
-            "Seleccionar archivos del paquete recibido",
+            "Seleccionar paquete de transferencia",
             str(Path.home() / "Downloads"),
-            "Archivos del paquete (*.*)"
+            "Paquetes ZIP (*.zip);;Archivos individuales (*.*)"
         )
 
-        if not archivos:
+        if not archivo:
             return
 
-        seleccionados = {}
-
-        for archivo in archivos:
-            ruta = Path(archivo)
-
-            if ruta.name in archivos_requeridos:
-                if ruta.name in seleccionados:
-                    QMessageBox.warning(
-                        self,
-                        "Archivo duplicado",
-                        f"Seleccionaste más de una vez: {ruta.name}"
-                    )
-                    return
-
-                seleccionados[ruta.name] = ruta
-
-        faltantes = archivos_requeridos - set(seleccionados)
-
-        if faltantes:
-            QMessageBox.warning(
-                self,
-                "Paquete incompleto",
-                "Faltan los siguientes archivos:\n\n"
-                + "\n".join(sorted(faltantes))
-            )
-            return
-
+        ruta_seleccionada = Path(archivo)
         directorio = rutas.TRANSFER_DIR
 
         try:
-            # Preparar una copia temporal independiente.
-            # Esto evita perder los archivos seleccionados
-            # cuando el respaldo mueve la transferencia anterior.
+            # Modalidad 1: recibir un paquete ZIP.
+            if ruta_seleccionada.suffix.lower() == ".zip":
 
-            with tempfile.TemporaryDirectory(
-                prefix="datasecure_paquete_"
-            ) as temporal:
+                from src.crypto import paquetes
 
-                directorio_temporal = Path(temporal)
+                # Extraer primero en una ubicación temporal.
+                with tempfile.TemporaryDirectory(
+                    prefix="datasecure_paquete_"
+                ) as temporal:
 
-                for nombre, origen in seleccionados.items():
+                    directorio_temporal = Path(temporal)
 
-                    if not origen.is_file():
-                        raise FileNotFoundError(
-                            f"No se encontró el archivo: {origen}"
+                    paquetes.extraer_paquete(
+                        ruta_seleccionada,
+                        directorio_temporal
+                    )
+
+                    if not self.respaldar_transferencia_existente():
+                        return
+
+                    directorio.mkdir(
+                        parents=True,
+                        exist_ok=True
+                    )
+
+                    for nombre in archivos_requeridos:
+                        shutil.copy2(
+                            directorio_temporal / nombre,
+                            directorio / nombre
                         )
 
-                    shutil.copy2(
-                        origen,
-                        directorio_temporal / nombre
-                    )
-
-                # Respaldar la transferencia anterior
-                # solamente después de preparar la copia temporal.
-
-                if not self.respaldar_transferencia_existente():
-                    return
-
-                directorio.mkdir(
-                    parents=True,
-                    exist_ok=True
+                mensaje = (
+                    "El paquete ZIP se extrajo y preparó correctamente."
                 )
 
-                # Copiar el paquete desde la ubicación temporal.
-                for nombre in archivos_requeridos:
+            # Modalidad 2: recibir los cinco archivos individuales.
+            else:
 
-                    shutil.copy2(
-                        directorio_temporal / nombre,
-                        directorio / nombre
+                archivos, _ = QFileDialog.getOpenFileNames(
+                    self,
+                    "Seleccionar los cinco archivos de transferencia",
+                    str(ruta_seleccionada.parent),
+                    "Archivos del paquete (*.*)"
+                )
+
+                if not archivos:
+                    return
+
+                seleccionados = {}
+
+                for archivo_individual in archivos:
+                    ruta = Path(archivo_individual)
+
+                    if ruta.name in archivos_requeridos:
+                        if ruta.name in seleccionados:
+                            QMessageBox.warning(
+                                self,
+                                "Archivo duplicado",
+                                f"Seleccionaste más de una vez: {ruta.name}"
+                            )
+                            return
+
+                        seleccionados[ruta.name] = ruta
+
+                faltantes = archivos_requeridos - set(seleccionados)
+
+                if faltantes:
+                    QMessageBox.warning(
+                        self,
+                        "Paquete incompleto",
+                        "Faltan los siguientes archivos:\n\n"
+                        + "\n".join(sorted(faltantes))
                     )
+                    return
+
+                with tempfile.TemporaryDirectory(
+                    prefix="datasecure_paquete_"
+                ) as temporal:
+
+                    directorio_temporal = Path(temporal)
+
+                    for nombre, origen in seleccionados.items():
+
+                        if not origen.is_file():
+                            raise FileNotFoundError(
+                                f"No se encontró el archivo: {origen}"
+                            )
+
+                        shutil.copy2(
+                            origen,
+                            directorio_temporal / nombre
+                        )
+
+                    if not self.respaldar_transferencia_existente():
+                        return
+
+                    directorio.mkdir(
+                        parents=True,
+                        exist_ok=True
+                    )
+
+                    for nombre in archivos_requeridos:
+                        shutil.copy2(
+                            directorio_temporal / nombre,
+                            directorio / nombre
+                        )
+
+                mensaje = (
+                    "Los cinco archivos individuales se copiaron correctamente."
+                )
 
             QMessageBox.information(
                 self,
                 "Paquete preparado",
-                "Los cinco archivos se copiaron correctamente.\n\n"
+                f"{mensaje}\n\n"
                 f"Ubicación:\n{directorio}\n\n"
                 "Ya puedes verificar y recuperar el documento."
             )
 
-        except OSError as error:
+        except Exception as error:
+
             QMessageBox.critical(
                 self,
-                "Error al copiar archivos",
-                f"No fue posible preparar el paquete:\n{error}"
+                "Error al preparar el paquete",
+                f"No fue posible preparar la transferencia:\n{error}"
             )
 
-    
+
+
     def ejecutar_recepcion(self):
 
         from src.crypto import recibir
@@ -1536,7 +1644,7 @@ class DataSecureTransfer(QMainWindow):
                 "Error de importación",
                 f"No fue posible importar la llave:\n\n{error}"
             )
-    
+
     def crear_auditoria(self):
         pagina = QWidget()
         layout = QVBoxLayout(pagina)
@@ -1944,7 +2052,19 @@ class DataSecureTransfer(QMainWindow):
 
 if __name__ == "__main__":
 
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+        "DataSecureTransfer.Application.1.1.0"
+    )
+
     app = QApplication(sys.argv)
+
+    ruta_recursos = Path(
+        getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2])
+    )
+
+    ruta_icono = ruta_recursos / "assets" / "datasecure_icon.ico"
+
+    app.setWindowIcon(QIcon(str(ruta_icono)))
 
     ventana = DataSecureTransfer()
     ventana.show()
