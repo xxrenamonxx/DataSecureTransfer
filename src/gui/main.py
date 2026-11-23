@@ -2,6 +2,8 @@ import sys
 import json
 import hashlib
 import shutil
+import tempfile
+
 
 from src.config import rutas
 from pathlib import Path
@@ -943,18 +945,47 @@ class DataSecureTransfer(QMainWindow):
 
         directorio = rutas.TRANSFER_DIR
 
-        if not self.respaldar_transferencia_existente():
-            return
-
         try:
-            directorio.mkdir(
-                parents=True,
-                exist_ok=True
-            )
+            # Preparar una copia temporal independiente.
+            # Esto evita perder los archivos seleccionados
+            # cuando el respaldo mueve la transferencia anterior.
 
-            for nombre, origen in seleccionados.items():
-                destino = directorio / nombre
-                shutil.copy2(origen, destino)
+            with tempfile.TemporaryDirectory(
+                prefix="datasecure_paquete_"
+            ) as temporal:
+
+                directorio_temporal = Path(temporal)
+
+                for nombre, origen in seleccionados.items():
+
+                    if not origen.is_file():
+                        raise FileNotFoundError(
+                            f"No se encontró el archivo: {origen}"
+                        )
+
+                    shutil.copy2(
+                        origen,
+                        directorio_temporal / nombre
+                    )
+
+                # Respaldar la transferencia anterior
+                # solamente después de preparar la copia temporal.
+
+                if not self.respaldar_transferencia_existente():
+                    return
+
+                directorio.mkdir(
+                    parents=True,
+                    exist_ok=True
+                )
+
+                # Copiar el paquete desde la ubicación temporal.
+                for nombre in archivos_requeridos:
+
+                    shutil.copy2(
+                        directorio_temporal / nombre,
+                        directorio / nombre
+                    )
 
             QMessageBox.information(
                 self,
@@ -970,6 +1001,7 @@ class DataSecureTransfer(QMainWindow):
                 "Error al copiar archivos",
                 f"No fue posible preparar el paquete:\n{error}"
             )
+
     
     def ejecutar_recepcion(self):
 

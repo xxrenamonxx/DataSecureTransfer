@@ -1,6 +1,6 @@
 
 #define MyAppName "DataSecure Transfer"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.2"
 #define MyAppPublisher "DataSecure Transfer"
 #define MyAppExeName "DataSecureTransfer.exe"
 
@@ -16,7 +16,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=output
-OutputBaseFilename=DataSecureTransfer-Setup-1.0.0
+OutputBaseFilename=DataSecureTransfer-Setup-1.0.2
 UninstallDisplayIcon={app}\DataSecureTransfer.exe
 Compression=lzma2
 SolidCompression=yes
